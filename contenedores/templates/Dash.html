@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'contenedores/style.css' %}" />
+    <script src ="{% static 'contenedores/main.js'%}"></script>
+    <title>Document</title>
+  </head>
+  <body>
+    <div class="titulo"> 
+      Aplicativo de Contenedores
+    </div>
+    <br><br> 
+    <a style="color: black;" href="/admin/" target="_blank">
+      <h2> Panel Administrativo </h2>
+    </a>
+
+    <h2>Lista de contenedores</h2>
+<table border="1" cellpadding="6" cellspacing="0" width="100%">
+  <thead>
+    <tr>
+      <th>Código</th>
+      <th>Descripción</th>
+      <th>Paso</th>
+      <th>Estado</th>
+      <th>Fecha reserva</th>
+      <th>Fecha carga</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for c in contenedores %}
+      <tr {% if c.paso_actual == 11 %} style="background: #77ff97c0;" {% endif %}>
+        <td>{{ c.codigo }}</td>
+        <td>{{ c.descripcion }}</td>
+        <td>{{ c.paso_actual }}</td>
+        <td>{{ c.estado }}</td>
+        <td>{{ c.fecha_creacion }}</td>
+        <td>
+          {% if c.actualizado %}
+            {{ c.actualizado }}
+          {% else %}
+            Sin fecha
+          {% endif %}
+        </td>
+      </tr> 
+     
+    {% empty %}
+      <tr>
+        <td colspan="6" align="center">
+          No hay contenedores registrados
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<br><br>
+
+      {% if messages %}
+    <div class="alert-box">
+      <ul>
+        {% for message in messages %}
+        <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  <div class="Container"> 
+  
+  <div class="card">
+    <h2 class="dashboard-title">📦 Registrar un contenedor</h2>
+
+    <form action="{% url 'registrar_contenedor' %}" method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="codigo">Código:</label>
+        <input type="text" id="codigo" name="codigo" required />
+      </div>
+      <div class="form-group">
+        <label for="descripcion">Descripción:</label>
+        <input type="text" id="descripcion" name="descripcion" required />
+      </div>
+      <div class="form-group">
+        <label for="fecha">Fecha de creación</label>   
+        <input type="date" id="fecha_creacion" name="fecha_creacion" required>
+      </div>
+      <div class="form-group">   
+        <label>Estado:</label>
+        <input type="text" id="estado" name="estado" required>
+      </div>
+      <button type="submit" class="btn-primary">Registrar</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Detalle del Contenedor</h2>
+    <form action="{% url 'buscar_contenedor' %}" method="post">  
+      {% csrf_token %}
+      <label>Código</label>
+      <input type="text" name="codigo" placeholder="Código del contenedor" style="width: 40%;" required>
+      <br><br>
+      <button type="submit" class="btn-primary">Buscar</button>
+    </form>
+    <br><br>
+    {% if contenedor %}
+    <table border="1" cellpadding="8" cellspacing="0" id="tablaContenedor">
+      <tr><th>Código</th><td>{{ contenedor.codigo }}</td></tr>
+      <tr><th>Descripción</th><td>{{ contenedor.descripcion }}</td></tr>
+      <tr><th>Paso actual</th><td>{{ contenedor.paso_actual }}</td></tr>
+      <tr><th>Fecha de creación</th><td>{{ contenedor.fecha_creacion }}</td></tr>
+      <tr><th>Estado</th><td>{{ contenedor.estado }}</td></tr>
+      <tr>
+        <th>Proceso del contenedor</th>
+        <td>
+          {% if proceso %}
+            <strong>{{ proceso.descripcion }}</strong>
+            <ul>
+              <li>fecha de creación:  {{ contenedor.fecha_creacion }}</li> 
+              {% if proceso.subprocesos %}
+                {% for sub in proceso.subprocesos %}
+                  <li>  
+                    <label> 
+        
+                    {{ sub }}
+                        {% if "(PDF)" in sub%}
+                          <input type="file" name="{{sub|slugify}}" accept=".pdf">
+                          {% elif "(TXT)" in sub  %}
+                            <input type="file" name="{{sub|slugify}}" accept=".txt">
+                          {% elif "CHECK" in sub %} 
+                            <input type="checkbox" name="{{sub|slugify}}">
+                        
+                          {% endif %}
+
+
+                      </label>
+                  </li>
+                {% endfor %}
+              {% else %}
+                <li>(Sin subprocesos)</li>
+              {% endif %}
+            </ul>
+          {% else %}
+            No hay proceso definido para este paso.
+          {% endif %}
+        </td>
+      </tr>
+      <tr>
+        <th>Fecha de carga</th>
+        {% if contenedor.actualizado %}
+          <td>{{ contenedor.actualizado }}</td>
+        {% else %}
+          <td>Sin Fecha de carga</td>
+        {% endif %}
+      </tr>
+    </table>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Actualizar Contenedor</h2>
+    <form action="{% url 'actualizar_contenedor' %}" method="post">  
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Código</label>
+        <input type="text" name="codigo" placeholder="Código del contenedor" style="width: 40%;" required>
+      </div>
+      <div class="form-group">
+        <label>Descripción</label>
+        <input type="text" name="descripcion" id="descripcion" placeholder="..." required>   
+      </div>
+      <div class="form-group">
+        <label>Estado</label>
+        <input type="text" name="estado" id="estado" placeholder="En proceso / Finalizado" required>   
+      </div>
+      <div class="form-group">
+        <label>Fecha de carga</label>
+        <input type="date" name="fecha_de_carga" id="fecha_de_carga" required>   
+      </div>
+      <button type="submit" class="btn-primary" id="btn-actualizar">Actualizar</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Eliminar Contenedor</h2>
+    <form action=" {% url 'eliminar_contenedor' %}" method="post">  
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Código</label>
+        <input type="text" name="codigo" placeholder="Código del contenedor" style="width: 40%;" required>
+      </div>
+      <button type="submit" class="btn-primary" id="btn-delete">Eliminar</button>
+    </form>
+  </div>
+
+  <div class="card">
+      <h2>Registro</h2>
+    <form action="{% url 'pdf_contenedor' %}" method="post" target="_blank">  
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Por Contenedor </label>
+        <input type="text" name="codigo" placeholder="Código del contenedor" style="width: 40%;" required>
+        <button type="submit" class="btn-primary" id="btn-crear2">Crear</button>
+      </div>
+    </form> 
+
+    <form action="{% url 'pdf_general' %}"method = "post" target="_blank">  
+      {% csrf_token %}
+      <div class="form-group">  
+        <label>Registro general </label>
+      </div>
+      <button type="submit" class="btn-primary" id="btn-crear">Crear</button>
+    </form>
+
+
+  </div>
+</div>
+
+
+  </body>
+</html>
